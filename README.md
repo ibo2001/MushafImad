@@ -44,7 +44,7 @@ A Swift Package that delivers a fully featured Mushaf (Quran) reading experience
 ## Package Layout
 
 - `Package.swift` – Declares the `MushafImad` library target and brings in the `RealmSwift` dependency. Resources include image assets, fonts, timing JSON, and the Realm database.
-- `Sources/Core`
+- `Sources/MushafImad/Core`
   - `Models` – Realm object models such as `Chapter`, `Verse`, `Page`, `Part`, and supporting DTOs (e.g. `HizbQuarterProgress`, `VerseHighlight`).
   - `Services` – Core infrastructure:
     - `RealmService` bootstraps the bundled Realm file into an application-support directory and exposes read APIs for chapters, pages, hizb, and search.
@@ -52,22 +52,23 @@ A Swift Package that delivers a fully featured Mushaf (Quran) reading experience
     - `QuranDataCacheService` (notably used by the Mushaf view model) memoizes frequently accessed page metadata.
     - `FontRegistrar`, `AppLogger`, `ToastManager`, and `ChaptersDataCache` provide support utilities.
   - `Extensions` – Convenience helpers for colors, fonts, numbers, bundle access, and RTL-friendly UI utilities.
-- `Sources/Services` – UI-facing services specific to the Mushaf reader:
+- `Sources/MushafImad/Services` – UI-facing services specific to the Mushaf reader:
   - `MushafView+ViewModel` orchestrates page state, caching, and navigation.
-- `Sources/` (target root) – The SwiftUI reader surface: `MushafView`, `PageContainer`, `QuranPageView`, and `QuranLineImageView`, which loads each line from `Bundle.module` at `quran-images/<page>/<line>.png` and renders it with `.renderingMode(.template)` so the reading theme can tint the script.
-- `Sources/AudioPlayer`
+- `Sources/MushafImad/` (target root) – The SwiftUI reader surface: `MushafView`, `PageContainer`, `QuranPageView`, and `QuranLineImageView`, which loads each line from `Bundle.module` at `quran-images/<page>/<line>.png` and renders it with `.renderingMode(.template)` so the reading theme can tint the script.
+- `Sources/MushafImad/AudioPlayer`
   - `ViewModels/QuranPlayerViewModel` bridges `AVPlayer` with verse timing for audio playback.
   - `Services/QuranPlayerCoordinator` is the single source of truth for the active player and the currently recited verse.
   - `Services/AyahTimingService` loads JSON timing data; `ReciterService` and `ReciterDataProvider` expose available reciters; `ReciterPickerView` renders selection UI.
   - `Views/QuranPlayer` and supporting SwiftUI components power the player sheet.
-- `Sources/Components` – Shared SwiftUI building blocks, including `FloatingToastView`, `ToastOverlayView`, loading/UI chrome, and progress displays.
-- `Sources/Media.xcassets` – All imagery used by the reader (page UI, icons, color definitions).
-- `Sources/Resources`
+- `Sources/MushafImad/Components` – Shared SwiftUI building blocks, including `FloatingToastView`, `ToastOverlayView`, loading/UI chrome, and progress displays.
+- `Sources/MushafImad/Media.xcassets` – All imagery used by the reader (page UI, icons, color definitions).
+- `Sources/MushafImad/Resources`
   - `Res/quran.realm` – Bundled offline database.
   - `Res/fonts` – Quran-specific fonts registered at runtime.
   - `Res/ayah_timing/*.json` – Verse timing for supported reciters.
   - `Localizable.xcstrings` – Localization content.
-- `Tests/MushafImadSPMTests` – Placeholder for package-level tests.
+- `Sources/MushafImad/Rendering` – the render-source seam: `MushafRenderSource`, `LineImageRenderSource`, `MushafPageGeometry` and `MushafRenderConfiguration`.
+- `Tests/MushafImadSPMTests` – the package test suite (`swift test --no-parallel`).
 
 ## Data & Image Flow
 
