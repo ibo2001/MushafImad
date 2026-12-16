@@ -311,6 +311,44 @@ MushafAssets.configuration = MushafAssetConfiguration(
 
 Call `MushafAssets.reset()` to restore the defaults (useful inside tests or sample views).
 
+### Choosing a Render Source
+
+`QuranPageView` draws a page by asking a `MushafRenderSource` for each of its fifteen lines in turn. Everything else on the page, verse hit-testing, the selection and playback highlight, the ayah medallion and the surah name bar, is drawn by `QuranPageView` itself from `MushafPageGeometry` and the Realm data, so a source that only draws pixels inherits all of it.
+
+Set the configuration at launch, following the same pattern as `MushafAssets`:
+
+```swift
+import MushafImad
+
+@main
+struct MyApp: App {
+    init() {
+        MushafRendering.configuration = MushafRenderConfiguration(
+            renderSource: LineImageRenderSource()
+        )
+    }
+    // ...
+}
+```
+
+`LineImageRenderSource` is the default, so the sample above changes nothing until a second source ships. Call `MushafRendering.reset()` to restore the default.
+
+The configuration is read when a line is drawn and nothing observes it, so set it before the reader appears. Assigning a different source later does not redraw lines already on screen.
+
+It governs `DisplayMode.image` only. `DisplayMode.text` renders through `MushafTextView`, which is a separate view and unaffected. `DisplayMode` itself did not change when this seam was introduced. Note that `MushafView` starts in `.text` when the `display_mode` AppStorage key has never been written, so a host that wants image pages has to switch to `.image`.
+
+| Source | Available now | Assets it needs | Trade-offs |
+| --- | --- | --- | --- |
+| `LineImageRenderSource` | yes | `quran-images/<page>/<line>.png`, 1440×232, fifteen per page | The original output, reproduced exactly, including `.renderingMode(.template)` for `ReadingTheme` tinting. One image per line, loaded from the bundle on demand. |
+| Page image (#70) | no | full-page composites at 1440×2603 | One image per page instead of fifteen, but a composite has to be generated per layout, and `compose_page_images.swift` already does that from the line PNGs. |
+| Page SVG (#72) | no | one SVG per page | Resolution-independent, at the cost of parsing and rendering work on every line. |
+| Glyph font (#73) | no | a page-faithful glyph font | Text-quality output with no bitmaps, but the font has to reproduce the printed page exactly. |
+| QVP via QvpKit (#101) | no | QVP data | Defers page rendering to an external package. |
+
+A source has one requirement to satisfy, `lineView(_:)`, and `MushafRenderContext` hands it the page number, the line index (0 to 14) and the `containerSize` the output has to fit. It must fit that box, and must apply `.renderingMode(.template)` to bitmap or vector artwork or `ReadingTheme` tinting stops working. It must not know about verses, markers or gestures: `QuranPageView` disables hit-testing on the source's output and owns all touch handling.
+
+The box a source receives is the reader's line slot, not the 1440×232 canvas. With `lineHeight = width / 1440 * 232`, portrait slots each line at `lineHeight * 0.73` (169.36pt at 1440pt wide) and landscape at `lineHeight * 0.7` (162.4pt). The "Geometry Pair for Render Sources" section of [CONTRIBUTING.md](CONTRIBUTING.md) carries the full arithmetic, including the page-level coordinates a full-page source should target.
+
 ## Example Project
 
 The `Example` directory contains a minimal SwiftUI app that imports the package and displays `MushafView`. Open `Example/Example.xcodeproj` to experiment with the reader, swap reciters, or tweak theming.
